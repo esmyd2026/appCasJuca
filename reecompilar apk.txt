@@ -1,0 +1,18 @@
+El comando (guárdalo para cuando cambie la IP)
+
+cd mobile
+flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=http://<IP-NUEVA>:<puerto>/api/v1
+Solo cambias <IP-NUEVA>:<puerto> por lo que corresponda. El APK que usas queda en mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk (para los Zebra).
+
+Sobre si se pierden los datos locales
+Depende de cómo instales el APK nuevo, no de qué IP tenga. Dos escenarios:
+
+Instalar ENCIMA del APK anterior (actualización) → Android conserva todo: la cola de sincronización pendiente, la sesión guardada, el UUID del dispositivo. Esto es lo normal al tocar un APK nuevo sobre la app ya instalada, o con adb install -r app-nuevo.apk. Esto es lo que quieres.
+Desinstalar primero y luego instalar → se borra todo (datos internos de Android), incluyendo cualquier dato capturado offline que todavía no se haya sincronizado. Nunca desinstales para actualizar.
+Con instalación-como-actualización: si un dispositivo tenía clientes guardados localmente sin sincronizar y justo en ese momento le cambias la IP y le instalas el APK nuevo, esos registros no se pierden — simplemente, la próxima vez que sincronice, los envía a la IP nueva en vez de la vieja. Nada queda huérfano.
+
+Una condición importante para que esto funcione
+Todos los APK que he compilado hasta ahora usan la misma firma de depuración (la que Flutter genera automáticamente en esta PC). Mientras sigas recompilando desde esta misma máquina, la firma no cambia y Android acepta la instalación como actualización. Si en algún momento compilas desde otra PC, o alguien borra/regenera el keystore de depuración, la firma cambiaría y Android rechazaría instalar encima (te pediría desinstalar primero) — ahí sí perderías los datos locales de los dispositivos que ya tuvieran el APK viejo. Si vas a producir compilaciones desde varias máquinas o pensar en distribución más seria, avísame y armamos una firma de release propia que no dependa de esto.
+
+Algo aparte que sí debes tener claro
+Los datos que ya se sincronizaron (como el cliente "Pedro" o "Maria Lopez" que probamos) viven en la base MySQL de esta PC de desarrollo, no se mueven solos al servidor de producción. Eso es independiente de la app — si quieres conservarlos ahí, sería un export/import de esas tablas; si eran solo de prueba, lo normal es arrancar limpio en producción con migrate --seed.
